@@ -15,10 +15,10 @@ type DatoHistorico = {
 type GraficoHistoricoProps = {
   materia: Materia
   datos: DatoHistorico[]
-  dias: 15 | 30
+  mes: string
   cargando: boolean
   errorHistorial: string | null
-  onCambiarDias: (dias: 15 | 30) => void
+  onCambiarMes: (mes: string) => void
   onEliminar: (id: string) => void
   eliminandoId: string | null
   errorEliminar: string | null
@@ -33,15 +33,20 @@ function notaSinUnidadLecturaReal(nota: string | undefined, unidad: string) {
 export function GraficoHistorico({
   materia,
   datos,
-  dias,
+  mes,
   cargando,
   errorHistorial,
-  onCambiarDias,
+  onCambiarMes,
   onEliminar,
   eliminandoId,
   errorEliminar,
 }: GraficoHistoricoProps) {
   const nombreTanque = materia.tanque ?? materia.nombre
+  const mesFormateado = new Date(`${mes}-01T00:00:00.000Z`).toLocaleDateString("es-MX", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  })
 
   // Calcular estadísticas
   const porcentajes = datos.map((d) => d.porcentaje)
@@ -55,7 +60,7 @@ export function GraficoHistorico({
       <header className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <p className="text-xs font-semibold tracking-[0.24em] text-primary uppercase">Historial</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-card-foreground text-balance">
-          {nombreTanque} - Últimos {formatNumber(dias)} días
+          {nombreTanque} - {mesFormateado}
         </h1>
         <p className="mt-2 max-w-3xl text-muted-foreground text-pretty">
           Comportamiento histórico y estadísticas del nivel
@@ -91,30 +96,19 @@ export function GraficoHistorico({
       <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold tracking-tight text-card-foreground">Comportamiento histórico</h2>
-          <div className="flex gap-2" aria-label="Periodo del historial" aria-busy={cargando}>
-              {([15, 30] as const).map((opcion) => (
-                <button
-                  key={opcion}
-                  type="button"
-                  aria-pressed={dias === opcion}
-                  onClick={() => onCambiarDias(opcion)}
-                  className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    dias === opcion
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-foreground hover:bg-muted"
-                  }`}
-                >
-                  {formatNumber(opcion)} días
-                  <span className="inline-flex size-3 items-center justify-center">
-                    {cargando && dias === opcion && (
-                      <LoaderCircle aria-hidden="true" className="size-3 animate-spin" />
-                    )}
-                  </span>
-                  <span className="sr-only" aria-live="polite">
-                    {cargando && dias === opcion ? "Actualizando historial" : ""}
-                  </span>
-                </button>
-              ))}
+          <div className="flex items-center gap-2" aria-busy={cargando}>
+            <label htmlFor="mes-historial" className="text-sm font-medium text-muted-foreground">
+              Mes
+            </label>
+            <input
+              id="mes-historial"
+              type="month"
+              value={mes}
+              onChange={(evento) => onCambiarMes(evento.target.value)}
+              aria-label="Mes del historial"
+              className="rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            {cargando && <LoaderCircle aria-label="Actualizando historial" className="size-4 animate-spin" />}
           </div>
         </div>
         {errorHistorial && (

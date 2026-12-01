@@ -321,7 +321,7 @@ export async function actualizarNivel(formData: FormData): Promise<ResultadoActu
   return { ok: true, cantidad: porcentajeNuevo, actualizadoEn, tieneMedicion: true }
 }
 
-export async function obtenerHistorialTanque(materiaId: string, dias: 15 | 30 = 15) {
+export async function obtenerHistorialTanque(materiaId: string, mes: string) {
   const supabase = await createClient()
   
   if (!materiaId) {
@@ -329,16 +329,50 @@ export async function obtenerHistorialTanque(materiaId: string, dias: 15 | 30 = 
     return []
   }
 
-  console.log(`obtenerHistorialTanque: buscando ${dias} días para materiaId =`, materiaId)
+  const coincidenciaMes = /^(\d{4})-(\d{2})$/.exec(mes)
+  if (!coincidenciaMes || Number(coincidenciaMes[2]) < 1 || Number(coincidenciaMes[2]) > 12) {
+    console.error("obtenerHistorialTanque: mes inválido", mes)
+    return []
+  }
 
-  const fechaInicio = new Date()
-  fechaInicio.setDate(fechaInicio.getDate() - dias)
+  const anio = Number(coincidenciaMes[1])
+  const numeroMes = Number(coincidenciaMes[2])
+  const formatoFechaMexico = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  })
+  const inicioDelMes = (anioDelMes: number, mesDelAnio: number) => {
+    const utc = Date.UTC(anioDelMes, mesDelAnio - 1, 1)
+    const partesLocales = formatoFechaMexico.formatToParts(new Date(utc))
+    const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
+      Number(partesLocales.find((parte) => parte.type === tipo)?.value)
+    const fechaLocalComoUtc = Date.UTC(
+      valor("year"),
+      valor("month") - 1,
+      valor("day"),
+      valor("hour"),
+      valor("minute"),
+      valor("second"),
+    )
+    return new Date(utc - (fechaLocalComoUtc - utc))
+  }
+  const fechaInicio = inicioDelMes(anio, numeroMes)
+  const fechaFin = inicioDelMes(anio, numeroMes + 1)
+
+  console.log(`obtenerHistorialTanque: buscando ${mes} para materiaId =`, materiaId)
 
   const { data, error } = await supabase
     .from("TAN_mediciones")
     .select("id, cantidad_nueva, nota, creado_en")
     .eq("materia_prima_id", materiaId)
     .gte("creado_en", fechaInicio.toISOString())
+    .lt("creado_en", fechaFin.toISOString())
     .order("creado_en", { ascending: false })
     .order("id", { ascending: false })
 

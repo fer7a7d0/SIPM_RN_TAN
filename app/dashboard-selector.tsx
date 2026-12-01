@@ -32,6 +32,17 @@ const EMOJI_ESTADO: Record<string, string> = {
   Optimo: "\u{1F7E2}",
 }
 
+function obtenerMesActual() {
+  const partes = new Intl.DateTimeFormat("en", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date())
+  const anio = partes.find((parte) => parte.type === "year")?.value
+  const mes = partes.find((parte) => parte.type === "month")?.value
+  return `${anio}-${mes}`
+}
+
 function generarTextoResumen(resumenTanques: ResumenTanque[]) {
   const fecha = new Date().toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" })
   const lineas = resumenTanques.map(
@@ -98,7 +109,7 @@ export function DashboardSelector({ resumenTanques, materias, error }: Dashboard
   const [catalogoAbierto, setCatalogoAbierto] = useState(false)
   const [tanqueSeleccionado, setTanqueSeleccionado] = useState<string | null>(null)
   const [graficoSeleccionado, setGraficoSeleccionado] = useState<string | null>(null)
-  const [diasHistorial, setDiasHistorial] = useState<15 | 30>(15)
+  const [mesHistorial, setMesHistorial] = useState(obtenerMesActual)
   const [historialDatos, setHistorialDatos] = useState<Array<{ id: string; fecha: string; porcentaje: number; nota?: string }>>([])
   const [eliminandoId, setEliminandoId] = useState<string | null>(null)
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null)
@@ -280,7 +291,7 @@ export function DashboardSelector({ resumenTanques, materias, error }: Dashboard
 
     async function cargarHistorial() {
       try {
-        const datos = await obtenerHistorialTanque(idTanque, diasHistorial)
+        const datos = await obtenerHistorialTanque(idTanque, mesHistorial)
         if (activo) setHistorialDatos(datos)
       } catch (error) {
         console.error("Error cargando historial:", error)
@@ -295,7 +306,7 @@ export function DashboardSelector({ resumenTanques, materias, error }: Dashboard
     return () => {
       activo = false
     }
-  }, [materiaGraficoId, diasHistorial])
+  }, [materiaGraficoId, mesHistorial])
 
   async function eliminarRegistroHistorial(medicionId: string) {
     if (!materiaGrafico || eliminandoId) return
@@ -464,10 +475,10 @@ export function DashboardSelector({ resumenTanques, materias, error }: Dashboard
             <GraficoHistorico
               materia={materiaGrafico}
               datos={historialDatos}
-              dias={diasHistorial}
+              mes={mesHistorial}
               cargando={cargandoHistorial}
               errorHistorial={errorHistorial}
-              onCambiarDias={setDiasHistorial}
+              onCambiarMes={setMesHistorial}
               onEliminar={eliminarRegistroHistorial}
               eliminandoId={eliminandoId}
               errorEliminar={errorEliminar}
